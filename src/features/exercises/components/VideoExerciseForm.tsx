@@ -4,7 +4,9 @@ import { useState } from "react";
 import FormInput from "@/components/ui/FormInput";
 import Button from "@/components/ui/Button";
 import { useExerciseStore } from '../hooks/useExerciseStore';
-import { X, Plus, AlertCircle, GripVertical } from "lucide-react";
+import MediaPickerModal from "./MediaPickerModal";
+import { LessonMedia } from "../exercise.types";
+import { X, Plus, AlertCircle, GripVertical, FolderOpen } from "lucide-react";
 
 const EMPTY_ITEM = { video_url: "", disclaimer: "" };
 
@@ -14,15 +16,18 @@ type Props = {
   order_index: number;
 };
 
-export default function VideoExerciseForm({ order_index }: Props) {
+export default function VideoExerciseForm({ id_class, order_index }: Props) {
   const { data, updateExercise } = useExerciseStore();
   const exercise = data[order_index] || {
     name: "",
     description: "",
     content: { items: [{ ...EMPTY_ITEM }] },
   };
+  const classId = id_class || exercise.id_class || "";
 
   const items = exercise.content?.items || [EMPTY_ITEM];
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryItemIndex, setLibraryItemIndex] = useState<number | null>(null);
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
   const [dragOverItemIndex, setDragOverItemIndex] = useState<number | null>(null);
   const [draggableIndex, setDraggableIndex] = useState<number | null>(null);
@@ -160,6 +165,17 @@ export default function VideoExerciseForm({ order_index }: Props) {
             onChangeText={(text) => updateItem(itemIndex, "video_url", text)}
             multiline
           />
+          <button
+            type="button"
+            onClick={() => {
+              setLibraryItemIndex(itemIndex);
+              setShowLibrary(true);
+            }}
+            className="mt-2 flex items-center gap-1.5 text-xs font-bold text-fuchsia-600 hover:text-fuchsia-700 transition-colors cursor-pointer"
+          >
+            <FolderOpen size={14} />
+            Choose video from lesson media
+          </button>
           <FormInput
             label="Disclaimer / Additional Note"
             placeholder="e.g. The video is in English with subtitles"
@@ -186,6 +202,24 @@ export default function VideoExerciseForm({ order_index }: Props) {
       >
         Add item
       </Button>
+
+      <MediaPickerModal
+        visible={showLibrary}
+        classId={classId}
+        accept="video"
+        title="Choose video from lesson media"
+        onClose={() => {
+          setShowLibrary(false);
+          setLibraryItemIndex(null);
+        }}
+        onSelect={(picked: LessonMedia[]) => {
+          if (libraryItemIndex !== null && picked[0]) {
+            updateItem(libraryItemIndex, "video_url", picked[0].url);
+          }
+          setShowLibrary(false);
+          setLibraryItemIndex(null);
+        }}
+      />
     </div>
   );
 }

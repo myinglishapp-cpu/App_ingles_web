@@ -3,7 +3,9 @@
 import FormInput from "@/components/ui/FormInput";
 import Button from "@/components/ui/Button";
 import UploadImageModal from "@/components/ui/UploadImageModal";
-import { useState } from "react";
+import MediaPickerModal from "./MediaPickerModal";
+import { LessonMedia } from "../exercise.types";
+import { useRef, useState } from "react";
 import { useExerciseStore } from '../hooks/useExerciseStore';
 import { X, Plus, Link as LinkIcon, Image as ImageIcon, AlertCircle, Edit3 } from "lucide-react";
 import { previewSrc, isDraftPlaceholder } from "../utils/imagePreview";
@@ -17,16 +19,21 @@ type Props = {
   order_index: number;
 };
 
-export default function MatchNamesExerciseForm({ order_index }: Props) {
+export default function MatchNamesExerciseForm({ id_class, order_index }: Props) {
   const { data, updateExercise } = useExerciseStore();
   const exercise = data[order_index] || {
     name: "",
     description: "",
     content: { items: [{ ...EMPTY_ITEM }] },
   };
+  const classId = id_class || exercise.id_class || "";
 
   const items = exercise.content?.items || [EMPTY_ITEM];
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const libraryApplyRef = useRef<
+    ((media: { url: string; name: string }) => void) | null
+  >(null);
   const [uploadingItemIndex, setUploadingItemIndex] = useState<number | null>(null);
   const [editingImgIndex, setEditingImgIndex] = useState<number | null>(null);
   const [draggedImgInfo, setDraggedImgInfo] = useState<{ itemIndex: number; imgIndex: number } | null>(null);
@@ -334,6 +341,29 @@ export default function MatchNamesExerciseForm({ order_index }: Props) {
             ? items[uploadingItemIndex]?.images?.[editingImgIndex]?.description
             : ""
         }
+        onRequestLibrary={(apply) => {
+          libraryApplyRef.current = apply;
+          setShowLibrary(true);
+        }}
+      />
+
+      <MediaPickerModal
+        visible={showLibrary}
+        classId={classId}
+        accept="image"
+        title="Choose image from lesson media"
+        onClose={() => {
+          setShowLibrary(false);
+          libraryApplyRef.current = null;
+        }}
+        onSelect={(picked: LessonMedia[]) => {
+          const media = picked[0];
+          if (media) {
+            libraryApplyRef.current?.({ url: media.url, name: media.name });
+          }
+          setShowLibrary(false);
+          libraryApplyRef.current = null;
+        }}
       />
     </div>
   );

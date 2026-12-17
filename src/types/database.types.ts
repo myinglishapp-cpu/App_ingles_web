@@ -282,6 +282,50 @@ export type Database = {
           },
         ]
       }
+      lesson_media: {
+        Row: {
+          created_at: string
+          id: string
+          id_class: string
+          mime_type: string | null
+          name: string
+          size: number | null
+          storage_path: string | null
+          type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          id_class: string
+          mime_type?: string | null
+          name: string
+          size?: number | null
+          storage_path?: string | null
+          type: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          id_class?: string
+          mime_type?: string | null
+          name?: string
+          size?: number | null
+          storage_path?: string | null
+          type?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_media_id_class_fkey"
+            columns: ["id_class"]
+            isOneToOne: false
+            referencedRelation: "class"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_student: {
         Row: {
           attempts: number | null

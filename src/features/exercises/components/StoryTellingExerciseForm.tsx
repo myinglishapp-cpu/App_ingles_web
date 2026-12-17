@@ -4,6 +4,8 @@ import FormInput from "@/components/ui/FormInput";
 import Button from "@/components/ui/Button";
 import { useRef, useState } from "react";
 import { useExerciseStore } from "../hooks/useExerciseStore";
+import MediaPickerModal from "./MediaPickerModal";
+import { LessonMedia } from "../exercise.types";
 import {
   X,
   Plus,
@@ -17,6 +19,7 @@ import {
   ArrowDown,
   HelpCircle,
   GripVertical,
+  FolderOpen,
 } from "lucide-react";
 import { previewSrc, isDraftPlaceholder } from "../utils/imagePreview";
 
@@ -36,13 +39,14 @@ type Props = {
   order_index: number;
 };
 
-export default function StoryTellingExerciseForm({ order_index }: Props) {
+export default function StoryTellingExerciseForm({ id_class, order_index }: Props) {
   const { data, updateExercise } = useExerciseStore();
   const exercise = data[order_index] || {
     name: "",
     description: "",
     content: { items: [] },
   };
+  const classId = id_class || exercise.id_class || "";
 
   // Safe migration of existing items to the new fragments + questions structure
   const items: Item[] = (exercise.content?.items || []).map((item: any) => {
@@ -68,6 +72,10 @@ export default function StoryTellingExerciseForm({ order_index }: Props) {
   }
 
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [libraryTarget, setLibraryTarget] = useState<{
+    itemIndex: number;
+    fragIndex: number;
+  } | null>(null);
 
   // Question editing / creation state
   const [newQuestions, setNewQuestions] = useState<Record<number, string>>({});
@@ -253,6 +261,17 @@ export default function StoryTellingExerciseForm({ order_index }: Props) {
   ) => {
     const file = e.target.files?.[0];
     if (file) updateFragmentField(itemIndex, fragIndex, "cover_image", file);
+  };
+
+  const handleLibraryCoverSelect = (picked: LessonMedia[]) => {
+    if (!libraryTarget || picked.length === 0) return;
+    updateFragmentField(
+      libraryTarget.itemIndex,
+      libraryTarget.fragIndex,
+      "cover_image",
+      picked[0].url,
+    );
+    setLibraryTarget(null);
   };
 
   // --- New Question Formulation State Getters/Setters ---
@@ -717,6 +736,15 @@ export default function StoryTellingExerciseForm({ order_index }: Props) {
                             )}
                             <button
                               type="button"
+                              title="Change from lesson media"
+                              className="absolute top-1.5 left-1.5 p-1 bg-white/90 shadow-sm rounded-lg text-slate-600 hover:text-cyan-600 transition-colors cursor-pointer"
+                              onClick={() => setLibraryTarget({ itemIndex, fragIndex })}
+                            >
+                              <FolderOpen size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              title="Remove image"
                               className="absolute top-1.5 right-1.5 p-1 bg-white/90 shadow-sm rounded-lg text-slate-600 hover:text-rose-600 transition-colors cursor-pointer"
                               onClick={() => updateFragmentField(itemIndex, fragIndex, "cover_image", "")}
                             >
@@ -724,14 +752,24 @@ export default function StoryTellingExerciseForm({ order_index }: Props) {
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            className="w-full h-32 flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-200 hover:border-cyan-300 hover:bg-cyan-50/5 rounded-xl text-slate-450 transition-all cursor-pointer"
-                            onClick={() => fileInputRefs.current[`${itemIndex}-${fragIndex}`]?.click()}
-                          >
-                            <ImageIcon size={22} className="text-slate-400" />
-                            <span className="text-[11px] font-semibold">Upload Image</span>
-                          </button>
+                          <div className="w-full h-32 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-200 hover:border-cyan-300 bg-slate-50/30 rounded-xl text-slate-450 transition-all">
+                            <button
+                              type="button"
+                              className="flex items-center gap-1.5 text-[11px] font-semibold hover:text-cyan-650 cursor-pointer"
+                              onClick={() => fileInputRefs.current[`${itemIndex}-${fragIndex}`]?.click()}
+                            >
+                              <ImageIcon size={18} className="text-slate-400" />
+                              Upload from device
+                            </button>
+                            <button
+                              type="button"
+                              className="flex items-center gap-1.5 text-[11px] font-semibold text-fuchsia-600 hover:text-fuchsia-700 cursor-pointer"
+                              onClick={() => setLibraryTarget({ itemIndex, fragIndex })}
+                            >
+                              <FolderOpen size={14} />
+                              From lesson media
+                            </button>
+                          </div>
                         )}
                         <input
                           ref={(el) => {
@@ -1131,6 +1169,15 @@ export default function StoryTellingExerciseForm({ order_index }: Props) {
       >
         Add Another Session
       </Button>
+
+      <MediaPickerModal
+        visible={libraryTarget !== null}
+        classId={classId}
+        accept="image"
+        title="Choose illustration from lesson media"
+        onClose={() => setLibraryTarget(null)}
+        onSelect={handleLibraryCoverSelect}
+      />
     </div>
   );
 }

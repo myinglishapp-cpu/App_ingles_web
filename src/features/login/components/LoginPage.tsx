@@ -9,9 +9,18 @@ import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { session, userRole, loading, authLoading, handleGoogleLogin } =
-    useAuth();
+  const {
+    session,
+    userRole,
+    loading,
+    authLoading,
+    handleGoogleLogin,
+    handleLogin,
+  } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("admin@local.test");
+  const [password, setPassword] = useState("admin123");
+  const isDev = process.env.NODE_ENV === "development";
 
   useEffect(() => {
     if (session && userRole === "admin") {
@@ -24,6 +33,13 @@ export default function LoginPage() {
   const onGoogleLogin = async () => {
     setError(null);
     const err = await handleGoogleLogin();
+    if (err) setError(err);
+  };
+
+  const onPasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const err = await handleLogin(email, password);
     if (err) setError(err);
   };
 
@@ -72,6 +88,42 @@ export default function LoginPage() {
           >
             Sign in with Google
           </Button>
+
+          {isDev && (
+            <form onSubmit={onPasswordLogin} className="space-y-3 text-left">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="h-px flex-1 bg-slate-100" />
+                Local development
+                <span className="h-px flex-1 bg-slate-100" />
+              </div>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                autoComplete="username"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-cyan-400"
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                autoComplete="current-password"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-cyan-400"
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={authLoading}
+                isLoading={authLoading}
+                leftIcon={!authLoading && <LogIn className="w-4 h-4 shrink-0" />}
+                className="w-full py-2.5 text-sm"
+              >
+                Sign in locally
+              </Button>
+            </form>
+          )}
 
           {/* Error alert */}
           {error && (

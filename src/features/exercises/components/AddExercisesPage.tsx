@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import CreateExercise from "./CreateExercise";
+import LessonMediaSection from "./LessonMediaSection";
 import {
   EXERCISE_CATEGORIES,
   EXERCISE_DEFAULT_CONTENT,
@@ -551,6 +552,9 @@ export default function AddExercisesPage({ classId }: Props) {
           </div>
         </div>
       )}
+
+      {/* Lesson Media Library */}
+      <LessonMediaSection classId={classId} />
 
       {/* Grid Layout: Forms on left, Info panel on right */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
