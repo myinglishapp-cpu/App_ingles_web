@@ -17,3 +17,17 @@ export type CreateExerciseDTO<T = any> = Omit<
   Exercise<T>,
   "id" | "created_at" | "updated_at"
 >;
+
+export type MediaType = "image" | "audio" | "video";
+
+export type LessonMedia = {
+  id: string;
+  id_class: string;
+  name: string;
+  url: string;
+  type: MediaType;
+  mime_type: string | null;
+  size: number | null;
+  storage_path: string | null;
+  created_at: string;
+};

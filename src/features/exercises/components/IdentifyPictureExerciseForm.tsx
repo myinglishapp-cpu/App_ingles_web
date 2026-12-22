@@ -6,6 +6,8 @@ import { useState, useRef, useEffect } from "react";
 import { Howl } from "howler";
 import { useExerciseStore } from "../hooks/useExerciseStore";
 import { EXERCISE_DEFAULT_DESCRIPTIONS } from "../exercise-constants";
+import MediaPickerModal from "./MediaPickerModal";
+import { LessonMedia } from "../exercise.types";
 import {
   Plus,
   Volume2,
@@ -20,9 +22,15 @@ import {
   Trash2,
   Edit,
   UploadCloud,
+  FolderOpen,
 } from "lucide-react";
 import { previewSrc, isDraftPlaceholder } from "../utils/imagePreview";
 import { registerAudioFile, getAudioFile, removeAudioFile } from "../utils/audioRegistry";
+
+type PickerTarget =
+  | { slot: "audio"; itemIndex: number }
+  | { slot: "image-add"; itemIndex: number }
+  | { slot: "image-replace"; itemIndex: number; imageIndex: number };
 
 type ImageOption = {
   image_url: string | File;
@@ -48,13 +56,15 @@ type Props = {
   order_index: number;
 };
 
-export default function IdentifyPictureExerciseForm({ order_index }: Props) {
+export default function IdentifyPictureExerciseForm({ id_class, order_index }: Props) {
   const { data, updateExercise } = useExerciseStore();
   const exercise = data[order_index] || {
     name: "",
     description: EXERCISE_DEFAULT_DESCRIPTIONS.identify_picture,
     content: { items: [{ ...EMPTY_ITEM }] },
   };
+  const classId = id_class || exercise.id_class || "";
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
 
   const items: IdentifyPictureItem[] = (exercise.content?.items || [EMPTY_ITEM]).map((item: any) => {
     if (!item.id) {
@@ -322,6 +332,48 @@ export default function IdentifyPictureExerciseForm({ order_index }: Props) {
     if (el) el.click();
   };
 
+  const handleLibrarySelect = (picked: LessonMedia[]) => {
+    const target = pickerTarget;
+    if (!target || picked.length === 0) return;
+
+    if (target.slot === "audio") {
+      const media = picked[0];
+      const item = items[target.itemIndex];
+      removeAudioFile(item.id);
+      const oldUrl = audioUrlsRef.current[item.id];
+      if (oldUrl && oldUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(oldUrl);
+      }
+      delete audioUrlsRef.current[item.id];
+      updateItem(target.itemIndex, {
+        audio_url: media.url,
+        audio_name: media.name,
+      });
+    } else if (target.slot === "image-add") {
+      const currentItem = items[target.itemIndex];
+      const newImages = [...(currentItem.images || [])];
+      const available = 6 - newImages.length;
+      picked.slice(0, available).forEach((media) => {
+        newImages.push({
+          image_url: media.url,
+          is_correct: newImages.length === 0,
+        });
+      });
+      updateItem(target.itemIndex, { images: newImages });
+    } else {
+      const media = picked[0];
+      const currentItem = items[target.itemIndex];
+      const newImages = currentItem.images.map((img, idx) =>
+        idx === target.imageIndex
+          ? { ...img, image_url: media.url }
+          : img,
+      );
+      updateItem(target.itemIndex, { images: newImages });
+    }
+
+    setPickerTarget(null);
+  };
+
   return (
     <div className="w-full space-y-6 text-slate-800">
 
@@ -463,6 +515,17 @@ export default function IdentifyPictureExerciseForm({ order_index }: Props) {
                 >
                   {item.audio_url ? "Change Audio" : "Upload Audio"}
                 </Button>
+
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    setPickerTarget({ slot: "audio", itemIndex })
+                  }
+                  leftIcon={<FolderOpen size={15} />}
+                  className="py-1.5 px-3 text-xs bg-white text-fuchsia-600 border-slate-200"
+                >
+                  Library
+                </Button>
               </div>
             </div>
 
@@ -483,12 +546,22 @@ export default function IdentifyPictureExerciseForm({ order_index }: Props) {
                 />
 
                 {item.images.length < 6 && (
-                  <button
-                    onClick={() => triggerAddImageInput(itemIndex)}
-                    className="flex items-center gap-1.5 text-xs text-cyan-605 hover:text-cyan-700 transition-colors font-bold cursor-pointer"
-                  >
-                    <Plus size={14} /> Add images
-                  </button>
+                  <div className="flex items-center gap-4">
+                    <button
+                      onClick={() =>
+                        setPickerTarget({ slot: "image-add", itemIndex })
+                      }
+                      className="flex items-center gap-1.5 text-xs text-fuchsia-600 hover:text-fuchsia-700 transition-colors font-bold cursor-pointer"
+                    >
+                      <FolderOpen size={14} /> From library
+                    </button>
+                    <button
+                      onClick={() => triggerAddImageInput(itemIndex)}
+                      className="flex items-center gap-1.5 text-xs text-cyan-605 hover:text-cyan-700 transition-colors font-bold cursor-pointer"
+                    >
+                      <Plus size={14} /> Add images
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -617,6 +690,22 @@ export default function IdentifyPictureExerciseForm({ order_index }: Props) {
                               onMouseDown={(e) => e.stopPropagation()}
                               onClick={(e) => {
                                 e.stopPropagation();
+                                setPickerTarget({
+                                  slot: "image-replace",
+                                  itemIndex,
+                                  imageIndex,
+                                });
+                              }}
+                              className="p-1.5 bg-white/95 rounded-lg shadow-sm hover:text-fuchsia-650 text-slate-500 transition-colors cursor-pointer"
+                              title="Replace from lesson media"
+                            >
+                              <FolderOpen size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 const el = document.getElementById(
                                   `image-replace-${itemIndex}-${imageIndex}`,
                                 );
@@ -698,6 +787,22 @@ export default function IdentifyPictureExerciseForm({ order_index }: Props) {
       >
         Add Item
       </Button>
+
+      <MediaPickerModal
+        visible={pickerTarget !== null}
+        classId={classId}
+        accept={pickerTarget?.slot === "audio" ? "audio" : "image"}
+        multiple={pickerTarget?.slot === "image-add"}
+        title={
+          pickerTarget?.slot === "audio"
+            ? "Choose audio from lesson media"
+            : pickerTarget?.slot === "image-add"
+              ? "Add images from lesson media"
+              : "Replace image from lesson media"
+        }
+        onClose={() => setPickerTarget(null)}
+        onSelect={handleLibrarySelect}
+      />
 
       <p className="mt-6 text-xs text-slate-400 italic text-center font-medium">
         Note: The student listens to the audio and selects which of the visual

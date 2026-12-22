@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import FormInput from "./FormInput";
-import { X, ImagePlus, Trash2, Plus, Camera, Check } from "lucide-react";
+import { X, ImagePlus, Trash2, Plus, Camera, Check, FolderOpen } from "lucide-react";
 import Button from "./Button";
 import { useModal } from "@/components/ui/ModalProvider";
 
@@ -16,6 +16,14 @@ type Props = {
   initialUrl?: string | File | null;
   initialDescription?: string;
   submitButtonText?: string;
+  /**
+   * Optional hook to pick an existing image from a media library.
+   * The parent opens its picker and calls the provided callback with the
+   * selected media url and display name.
+   */
+  onRequestLibrary?: (
+    onSelected: (media: { url: string; name: string }) => void,
+  ) => void;
 };
 
 export default function UploadImageModal({
@@ -28,6 +36,7 @@ export default function UploadImageModal({
   initialUrl,
   initialDescription = "",
   submitButtonText,
+  onRequestLibrary,
 }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [currentUrl, setCurrentUrl] = useState<string | File | null>(null);
@@ -130,6 +139,20 @@ export default function UploadImageModal({
     onClose();
   };
 
+  const handleLibrarySelected = (media: { url: string; name: string }) => {
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setFile(null);
+    setCurrentUrl(media.url);
+    setPreviewUrl(media.url);
+    setDescription((prev) =>
+      prev.trim().length >= 2
+        ? prev
+        : media.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim(),
+    );
+  };
+
   const canSave = Boolean(file || currentUrl) && description.trim().length >= 2;
 
   return (
@@ -202,6 +225,17 @@ export default function UploadImageModal({
           className="hidden"
           onChange={handleFileChange}
         />
+
+        {onRequestLibrary && (
+          <button
+            type="button"
+            onClick={() => onRequestLibrary(handleLibrarySelected)}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-dashed border-slate-200 hover:border-cyan-300 bg-slate-50/50 hover:bg-slate-50 text-xs font-bold text-slate-600 hover:text-cyan-700 transition-all cursor-pointer"
+          >
+            <FolderOpen className="w-4 h-4" />
+            Choose from lesson media
+          </button>
+        )}
 
         <FormInput
           label={descriptionLabel}

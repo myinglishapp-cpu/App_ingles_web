@@ -3,7 +3,9 @@
 import FormInput from "@/components/ui/FormInput";
 import Button from "@/components/ui/Button";
 import UploadImageModal from "@/components/ui/UploadImageModal";
-import { useState } from "react";
+import MediaPickerModal from "./MediaPickerModal";
+import { LessonMedia } from "../exercise.types";
+import { useRef, useState } from "react";
 import { useExerciseStore } from '../hooks/useExerciseStore';
 import { EXERCISE_DEFAULT_DESCRIPTIONS } from "../exercise-constants";
 import { X, Plus, Camera, Image as ImageIcon, AlertCircle, GripVertical } from "lucide-react";
@@ -18,16 +20,21 @@ type Props = {
   order_index: number;
 };
 
-export default function SayWordExerciseForm({ order_index }: Props) {
+export default function SayWordExerciseForm({ id_class, order_index }: Props) {
   const { data, updateExercise } = useExerciseStore();
   const exercise = data[order_index] || {
     name: "",
     description: EXERCISE_DEFAULT_DESCRIPTIONS.say_word,
     content: { items: [{ ...EMPTY_ITEM }] },
   };
+  const classId = id_class || exercise.id_class || "";
 
   const items = exercise.content?.items || [EMPTY_ITEM];
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const libraryApplyRef = useRef<
+    ((media: { url: string; name: string }) => void) | null
+  >(null);
   const [uploadingItemIndex, setUploadingItemIndex] = useState<number | null>(null);
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
   const [dragOverItemIndex, setDragOverItemIndex] = useState<number | null>(null);
@@ -268,6 +275,29 @@ export default function SayWordExerciseForm({ order_index }: Props) {
         title={uploadingItemIndex !== null && items[uploadingItemIndex]?.image_url ? "Edit Exercise Image" : "Exercise Image"}
         descriptionLabel="Word to speak"
         descriptionPlaceholder="e.g. Apple"
+        onRequestLibrary={(apply) => {
+          libraryApplyRef.current = apply;
+          setShowLibrary(true);
+        }}
+      />
+
+      <MediaPickerModal
+        visible={showLibrary}
+        classId={classId}
+        accept="image"
+        title="Choose image from lesson media"
+        onClose={() => {
+          setShowLibrary(false);
+          libraryApplyRef.current = null;
+        }}
+        onSelect={(picked: LessonMedia[]) => {
+          const media = picked[0];
+          if (media) {
+            libraryApplyRef.current?.({ url: media.url, name: media.name });
+          }
+          setShowLibrary(false);
+          libraryApplyRef.current = null;
+        }}
       />
     </div>
   );

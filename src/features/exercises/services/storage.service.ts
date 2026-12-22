@@ -1,22 +1,44 @@
 import { supabase } from "@/lib/supabase";
 
 /**
- * Sube un archivo (imagen, audio o video) a Supabase Storage y retorna la URL pública.
- * Si se le pasa un string (ya es una URL existente), lo retorna tal cual.
+ * Calcula un hash SHA-256 del contenido del archivo para generar una ruta
+ * determinista. Así el mismo archivo nunca se sube dos veces al storage.
  */
-export async function uploadFile(
-  fileOrUrl: File | string,
-  bucket: string = "exercise-assets",
-): Promise<string> {
-  if (typeof fileOrUrl === "string") {
-    return fileOrUrl;
+async function calculateFileHash(file: File): Promise<string> {
+  try {
+    if (typeof crypto !== "undefined" && crypto.subtle) {
+      const buffer = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", buffer);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+  } catch (error) {
+    console.warn("Could not hash file, falling back to random path:", error);
   }
+  return `${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
 
-  const file = fileOrUrl;
+export type StoredFile = {
+  url: string;
+  path: string;
+};
+
+/**
+ * Sube un archivo a Supabase Storage usando una ruta determinística basada en
+ * su hash de contenido y retorna la URL pública junto con el path almacenado.
+ */
+export async function uploadStoredFile(
+  file: File,
+  options?: { bucket?: string; folder?: string },
+): Promise<StoredFile> {
+  const bucket = options?.bucket ?? "exercise-assets";
+  const folder = options?.folder ?? "media";
 
   try {
-    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const path = `${Date.now()}_${Math.floor(Math.random() * 1000)}.${extension}`;
+    const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const hash = await calculateFileHash(file);
+    const path = `${folder}/${hash}.${extension}`;
 
     const { data, error } = await supabase.storage
       .from(bucket)
@@ -31,11 +53,27 @@ export async function uploadFile(
       .from(bucket)
       .getPublicUrl(data.path);
 
-    return publicUrlData.publicUrl;
+    return { url: publicUrlData.publicUrl, path: data.path };
   } catch (error) {
     console.error("Error uploading file:", error);
     throw error;
   }
+}
+
+/**
+ * Sube un archivo (imagen, audio o video) a Supabase Storage y retorna la URL pública.
+ * Si se le pasa un string (ya es una URL existente), lo retorna tal cual.
+ */
+export async function uploadFile(
+  fileOrUrl: File | string,
+  bucket: string = "exercise-assets",
+): Promise<string> {
+  if (typeof fileOrUrl === "string") {
+    return fileOrUrl;
+  }
+
+  const { url } = await uploadStoredFile(fileOrUrl, { bucket, folder: "media" });
+  return url;
 }
 
 export async function deleteExercises(ids: string[]): Promise<void> {
