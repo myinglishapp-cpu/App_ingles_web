@@ -72,7 +72,10 @@ export async function uploadFile(
     return fileOrUrl;
   }
 
-  const { url } = await uploadStoredFile(fileOrUrl, { bucket, folder: "media" });
+  const { url } = await uploadStoredFile(fileOrUrl, {
+    bucket,
+    folder: "media",
+  });
   return url;
 }
 
@@ -84,9 +87,9 @@ export async function deleteExercises(ids: string[]): Promise<void> {
 /**
  * Procesa el ejercicio según su tipo para subir contenido local (Files) antes de guardar.
  */
-export async function processExerciseFiles<T extends { type: string; content: any }>(
-  exercise: T,
-): Promise<T> {
+export async function processExerciseFiles<
+  T extends { type: string; content: any },
+>(exercise: T): Promise<T> {
   const { type, content } = exercise;
   const newContent = { ...content };
 
@@ -155,9 +158,13 @@ export async function processExerciseFiles<T extends { type: string; content: an
               let audio_url = item.audio_url;
 
               // Si es un audio temporal local, lo recuperamos del registro en memoria para subirlo
-              if (typeof audio_url === "string" && audio_url.startsWith("local-audio://")) {
+              if (
+                typeof audio_url === "string" &&
+                audio_url.startsWith("local-audio://")
+              ) {
                 const audioId = audio_url.replace("local-audio://", "");
-                const { getAudioFile, removeAudioFile } = await import("../utils/audioRegistry");
+                const { getAudioFile, removeAudioFile } =
+                  await import("../utils/audioRegistry");
                 const localFile = getAudioFile(audioId);
                 if (localFile) {
                   audio_url = await uploadFile(localFile, "exercise-assets");
