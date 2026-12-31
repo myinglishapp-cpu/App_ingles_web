@@ -7,7 +7,7 @@ import MediaPickerModal from "./MediaPickerModal";
 import { LessonMedia } from "../exercise.types";
 import { useRef, useState } from "react";
 import { useExerciseStore } from '../hooks/useExerciseStore';
-import { X, Plus, Camera, Image as ImageIcon, AlertCircle, GripVertical } from "lucide-react";
+import { X, Plus, Edit3, Image as ImageIcon, AlertCircle, GripVertical } from "lucide-react";
 import { previewSrc, isDraftPlaceholder } from "../utils/imagePreview";
 
 
@@ -191,21 +191,8 @@ export default function WriteWordExerciseForm({ id_class, order_index }: Props) 
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-4 mb-2">
-            <span className="text-sm font-medium text-slate-650 block">Image of the Exercise</span>
-            <button
-              className="flex items-center gap-2 text-sm text-cyan-650 hover:text-cyan-300 transition-colors font-medium"
-              onClick={() => {
-                setUploadingItemIndex(itemIndex);
-                setShowUploadModal(true);
-              }}
-            >
-              <Camera size={16} /> {item.image_url ? "Change" : "Add"}
-            </button>
-          </div>
-
           {item.image_url ? (
-            <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70">
+            <div className="relative group mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70">
               <div className="relative w-full h-48 flex items-center justify-center bg-slate-50 border-b border-slate-100">
                 {isDraftPlaceholder(item.image_url) ? (
                   <div className="flex flex-col items-center justify-center p-3 text-center select-none">
@@ -225,28 +212,44 @@ export default function WriteWordExerciseForm({ id_class, order_index }: Props) 
                     className="w-full h-full object-cover"
                   />
                 )}
-                <button
-                  className="absolute top-2 right-2 p-1.5 bg-slate-50/80 rounded-lg text-slate-650 hover:text-rose-600 transition-colors"
-                  onClick={() => {
-                    updateItem(itemIndex, { image_url: "", image_title: "" });
-                  }}
-                >
-                  <X size={16} />
-                </button>
+                <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10">
+                  <button
+                    type="button"
+                    title="Edit image or word"
+                    className="p-1.5 bg-white/95 hover:bg-white text-slate-600 hover:text-cyan-600 rounded-lg shadow-sm transition-colors cursor-pointer"
+                    onClick={() => {
+                      setUploadingItemIndex(itemIndex);
+                      setShowUploadModal(true);
+                    }}
+                  >
+                    <Edit3 size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Remove image"
+                    className="p-1.5 bg-white/95 hover:bg-white text-slate-600 hover:text-rose-600 rounded-lg shadow-sm transition-colors cursor-pointer"
+                    onClick={() => {
+                      updateItem(itemIndex, { image_url: "", image_title: "" });
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
               </div>
-              <div className="p-3 border-t border-slate-200 bg-white">
-                <FormInput
-                  label="Word to write"
-                  placeholder="e.g. Apple"
+              <div className="p-2 border-t border-slate-100 bg-white">
+                <input
+                  type="text"
                   value={item.image_title || ""}
-                  onChangeText={(text) => updateItem(itemIndex, { image_title: text })}
-                  onCopy={() => navigator.clipboard.writeText(item.image_title || "")}
+                  onChange={(e) => updateItem(itemIndex, { image_title: e.target.value })}
+                  placeholder="e.g. Apple"
+                  title="Click to edit word"
+                  className="w-full px-2.5 py-1.5 text-xs text-center text-slate-800 bg-slate-50/80 hover:bg-slate-100/80 focus:bg-white border border-slate-200/80 focus:border-cyan-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500/20 font-medium transition-all"
                 />
               </div>
             </div>
           ) : (
             <button
-              className="w-full flex flex-col items-center justify-center gap-2 p-8 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50/70 hover:border-cyan-300 transition-all"
+              className="w-full flex flex-col items-center justify-center gap-2 p-8 mt-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50/70 hover:border-cyan-300 transition-all"
               onClick={() => {
                 setUploadingItemIndex(itemIndex);
                 setShowUploadModal(true);
