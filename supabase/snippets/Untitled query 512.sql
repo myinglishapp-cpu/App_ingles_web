@@ -1,0 +1,1 @@
+select id, name, description, content from public.exercise;
